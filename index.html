@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="QIRTrack routes verification and recovery for single object tracking using localisation quality and target identity.">
+  <title>QIRTrack | Quality–Identity Routing for Single Object Tracking</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="page nav">
+    <a class="wordmark" href="#top">QIRTrack</a>
+    <nav aria-label="Sections">
+      <a href="#demos">Demos</a>
+      <a href="#attention">Attention</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="https://github.com/FreeneyDong/QIRTrack">Code</a>
+    </nav>
+  </header>
+
+  <main class="page" id="top">
+    <section class="intro" aria-labelledby="title">
+      <div class="intro-copy">
+        <h1 id="title"><span>QIRTrack</span>Quality–Identity Routing for Single Object Tracking</h1>
+        <p class="authors">Yuanxi Dong, Chujie Wang, Shenghua Fan, Xi Chen, Chu He<span>Wuhan University</span></p>
+        <p class="summary">A tracker can confidently follow the wrong object. QIRTrack checks box quality and target identity separately to detect drift and verify a correction before writing it back.</p>
+        <div class="intro-actions">
+          <a class="button" href="#recovery" id="play-recovery">Play the recovery <span aria-hidden="true">▶</span></a>
+          <a href="#attention">See the attention maps</a>
+        </div>
+        <p class="result"><strong>18.22%</strong> fewer error frames within fixed confident drift events on LaSOT with ARTrackV2-B256.</p>
+      </div>
+      <figure class="demo hero-demo" id="recovery">
+        <video id="recovery-video" controls playsinline preload="none" poster="assets/continuous/dog-19-poster.webp" aria-label="Frame-by-frame tracking recovery on dog-19">
+          <source src="assets/continuous/dog-19.mp4" type="video/mp4">
+          <a href="assets/continuous/dog-19.mp4">Download the dog-19 video</a>
+        </video>
+        <figcaption>
+          <strong>Recovering from confident drift</strong>
+          <span>LaSOT dog-19 · 107 consecutive frames at 30 fps</span>
+          <div class="chapters" aria-label="Jump to a recorded frame">
+            <button type="button" data-frame="1377" aria-controls="recovery-video" aria-pressed="false"><span>Frame 1377</span><strong>Detect drift</strong><span>Native certainty 0.66, IoU 0.00</span></button>
+            <button type="button" data-frame="1403" aria-controls="recovery-video" aria-pressed="false"><span>Frame 1403</span><strong>Recover the target</strong><span>QIRTrack IoU 0.89</span></button>
+            <button type="button" data-frame="1433" aria-controls="recovery-video" aria-pressed="false"><span>Frame 1433</span><strong>Stay on target</strong><span>QIRTrack IoU 0.94</span></button>
+          </div>
+          <p class="clip-note">BQP triggers verification at frame 1377. Native certainty is 1 − normalised entropy.</p>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="section attention-section" id="attention" aria-labelledby="attention-title">
+      <div class="attention-inner">
+        <div class="attention-copy">
+          <h2 id="attention-title">What changes after writeback</h2>
+          <p>Both continuations start from the same tracker state and accept the same correction at frame 805. Only the right-hand branch writes the corrected box back to the tracker, changing where it searches next.</p>
+          <p>The maps show where layer 13 attends on each of the next 90 frames. In this replay, writing back the box keeps the subsequent predictions aligned with the target.</p>
+          <dl class="replay-stats" aria-label="Mean IoU over the next 90 frames">
+            <div><dt>Correction shown only</dt><dd>0.07</dd></div>
+            <div><dt>Correction written back</dt><dd>0.91</dd></div>
+          </dl>
+          <p class="clip-note">Mean IoU over the 90-frame continuation in umbrella-19.</p>
+        </div>
+        <figure class="demo attention-demo">
+          <video id="attention-video" controls playsinline preload="none" poster="assets/attention/umbrella-19-poster.webp" aria-label="Layer 13 attention over 90 consecutive frames with and without box writeback">
+            <source src="assets/attention/umbrella-19.mp4" type="video/mp4">
+            <a href="assets/attention/umbrella-19.mp4">Download the attention video</a>
+          </video>
+          <figcaption>
+            <div><strong>Layer 13 attention during recovery</strong><span>Brighter cells indicate greater attention relative to uniform attention.</span></div>
+            <label class="speed">Speed <select data-video-rate="attention-video"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option></select></label>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="demos" aria-labelledby="demos-title">
+      <h2 id="demos-title">More recovery sequences</h2>
+      <p class="section-note">Each video shows consecutive LaSOT frames at 30 fps. Red marks the native tracker, green marks QIRTrack and dashed yellow marks ground truth.</p>
+      <div class="continuous-grid">
+        <figure class="demo wide-demo">
+          <video controls playsinline preload="none" poster="assets/continuous/flag-2-poster.webp" aria-label="Continuous tracking comparison on flag-2">
+            <source src="assets/continuous/flag-2.mp4" type="video/mp4">
+            <a href="assets/continuous/flag-2.mp4">Download the continuous flag-2 video</a>
+          </video>
+          <figcaption><strong>flag-2 · Early verification</strong><span>Frames 1251–1295. QIRTrack queries at frame 1257 and recovers at frame 1265.</span></figcaption>
+        </figure>
+        <figure class="demo wide-demo">
+          <video controls playsinline preload="none" poster="assets/continuous/person-7-poster.webp" aria-label="Continuous tracking comparison on person-7">
+            <source src="assets/continuous/person-7.mp4" type="video/mp4">
+            <a href="assets/continuous/person-7.mp4">Download the continuous person-7 video</a>
+          </video>
+          <figcaption><strong>person-7 · Recovery after occlusion</strong><span>Frames 1461–1571. Global recovery locates the target at frame 1536.</span></figcaption>
+        </figure>
+      </div>
+
+      <details class="keyframes">
+      <summary>Keyframe analysis</summary>
+      <p class="section-note">Each clip plays four recorded LaSOT keyframes and shows their positions on the measured IoU timeline.</p>
+      <div class="demo-grid">
+        <figure class="demo demo-featured">
+          <video controls playsinline preload="none" poster="assets/demos/dog-19-poster.webp" aria-label="dog-19 tracking recovery demo">
+            <source src="assets/demos/dog-19.mp4" type="video/mp4">
+            <a href="assets/demos/dog-19.mp4">Download the dog-19 demo</a>
+          </video>
+          <figcaption><strong>dog-19 · Recovering the original target</strong><span>QIRTrack returns to the target at frame 1403. The native tracker continues following a distractor in the two final keyframes.</span></figcaption>
+        </figure>
+        <figure class="demo">
+          <video controls playsinline preload="none" poster="assets/demos/flag-2-poster.webp" aria-label="flag-2 tracking recovery demo">
+            <source src="assets/demos/flag-2.mp4" type="video/mp4">
+            <a href="assets/demos/flag-2.mp4">Download the flag-2 demo</a>
+          </video>
+          <figcaption><strong>flag-2 · Early verification</strong><span>BQP triggers a query at frame 1257. QIRTrack recovers at frame 1265.</span></figcaption>
+        </figure>
+        <figure class="demo">
+          <video controls playsinline preload="none" poster="assets/demos/person-7-poster.webp" aria-label="person-7 tracking recovery demo">
+            <source src="assets/demos/person-7.mp4" type="video/mp4">
+            <a href="assets/demos/person-7.mp4">Download the person-7 demo</a>
+          </video>
+          <figcaption><strong>person-7 · Recovery after occlusion</strong><span>Global recovery finds the original target beyond the prior search region at frame 1536.</span></figcaption>
+        </figure>
+      </div>
+      </details>
+    </section>
+
+    <section class="section" id="method" aria-labelledby="method-title">
+      <h2 id="method-title">How QIRTrack intervenes</h2>
+      <figure class="framework">
+        <a href="assets/qirtrack-framework.png" aria-label="Open the framework figure at full resolution">
+          <img src="assets/qirtrack-framework.png" loading="lazy" alt="QIRTrack framework. Box quality and target identity guide verification and recovery. A tracker trial tests each candidate before protected state feedback.">
+        </a>
+        <figcaption>Quality–identity routing, candidate verification and protected feedback.</figcaption>
+      </figure>
+      <dl class="steps">
+        <div>
+          <dt>Estimate localisation quality</dt>
+          <dd>BQP uses visual features, causal trajectories and box geometry to estimate quality and schedule verification.</dd>
+        </div>
+        <div>
+          <dt>Route the intervention</dt>
+          <dd>QIC uses quality and identity jointly to select retention, boundary refinement or recovery.</dd>
+        </div>
+        <div>
+          <dt>Protect future tracking</dt>
+          <dd>Independent tracker trials test corrections. Verified references support later identity checks.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="section" id="results" aria-labelledby="results-title">
+      <h2 id="results-title">Tracking results</h2>
+      <div class="results-grid">
+        <figure class="data-panel benchmark-panel">
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Benchmark table">
+            <table>
+              <caption>Across tracking benchmarks</caption>
+              <thead><tr><th scope="col">Tracker</th><th scope="col">GOT-10k AO</th><th scope="col">LaSOT AUC</th><th scope="col">TrackingNet AUC</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">ARTrackV2-B256</th><td>75.9 → <strong>77.6</strong></td><td>71.6 → <strong>73.3</strong></td><td>84.9 → <strong>86.4</strong></td></tr>
+                <tr><th scope="row">OSTrack-B384</th><td>73.7 → <strong>74.8</strong></td><td>71.1 → <strong>72.4</strong></td><td>83.9 → <strong>85.1</strong></td></tr>
+                <tr><th scope="row">SUTrack-L384</th><td>81.5 → <strong>82.5</strong></td><td>75.2 → <strong>76.3</strong></td><td>87.7 → <strong>88.5</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption>Percentage scores from main Table 2. Each cell shows the published tracker result followed by the corresponding QIRTrack result.</figcaption>
+        </figure>
+
+        <figure class="data-panel">
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Fixed-event recovery table">
+            <table>
+              <caption>Confident drift recovery on LaSOT</caption>
+              <thead><tr><th scope="col">Tracker</th><th scope="col">Error drop ↑</th><th scope="col">Recovery ↑</th><th scope="col">Delay ↓</th><th scope="col">Harm ↓</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">ARTrackV2-B256</th><td>18.22%</td><td>55.20%</td><td>6</td><td>2.34%</td></tr>
+                <tr><th scope="row">OSTrack-B384</th><td>15.05%</td><td>59.70%</td><td>10</td><td>1.97%</td></tr>
+                <tr><th scope="row">SUTrack-L384</th><td>14.03%</td><td>50.82%</td><td>7</td><td>0.76%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption>Main Table 3. Error drop is the relative reduction in error frames within fixed events. Delay is the median from onset among recovered events, in frames. Harm is the share of native-correct frames outside event cores that become incorrect.</figcaption>
+        </figure>
+
+        <figure class="data-panel">
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Routing comparison table">
+            <table>
+              <caption>Routing comparison</caption>
+              <thead><tr><th scope="col">Policy</th><th scope="col">AUC ↑</th><th scope="col">CD Drop ↑</th><th scope="col">Calls ↓</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Quality only</th><td>57.870%</td><td>11.790%</td><td>3,928</td></tr>
+                <tr><th scope="row">Identity only</th><td>58.707%</td><td>16.974%</td><td>3,881</td></tr>
+                <tr><th scope="row">Scalar fusion</th><td>58.117%</td><td>13.093%</td><td>3,935</td></tr>
+                <tr class="featured-row"><th scope="row">QIC</th><td>60.877%</td><td>20.144%</td><td>3,796</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption>Main Table 5, on 32 LaSOT sequences with frequent and severe confident drift. Logical calls include cache hits.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="analysis" aria-labelledby="analysis-title">
+      <h2 id="analysis-title">Inside confident drift</h2>
+      <p class="section-note">The figures connect intervention decisions with error onset, recovery and inference cost. Select any figure to enlarge it.</p>
+      <div class="figure-grid">
+        <figure class="paper-figure">
+          <a href="assets/intervention-comparison.webp"><img src="assets/intervention-comparison.webp" loading="lazy" alt="Comparison of intervention scheduling in ReasoningTrack, VPTracker, DUTrack and QIRTrack"></a>
+          <figcaption><strong>When and how trackers intervene</strong><span>Four approaches to updating tracking with semantic evidence. Main Figure 1.</span></figcaption>
+        </figure>
+        <figure class="paper-figure">
+          <a href="assets/dog-19-timeline.webp"><img src="assets/dog-19-timeline.webp" loading="lazy" alt="dog-19 timeline showing predictions, confidence, QIRTrack evidence and recovery actions"></a>
+          <figcaption><strong>Evidence preceding recovery</strong><span>Quality and identity scores aligned with the dog-19 recovery. Main Figure 3.</span></figcaption>
+        </figure>
+        <figure class="paper-figure">
+          <a href="assets/error-formation.webp"><img src="assets/error-formation.webp" loading="lazy" alt="Crop conditions and late-layer right edge readout during error onset in truck-3"></a>
+          <figcaption><strong>How a confident localisation error forms</strong><span>Crop geometry and the late-layer boundary readout in truck-3. Main Figure 4.</span></figcaption>
+        </figure>
+        <figure class="paper-figure">
+          <a href="assets/feedback-repair.webp"><img src="assets/feedback-repair.webp" loading="lazy" alt="Matched umbrella-19 branches comparing output-only corrections with tracker state feedback"></a>
+          <figcaption><strong>What verified feedback changes</strong><span>Matched continuations compare output-only correction and box writeback. Main Figure 5.</span></figcaption>
+        </figure>
+        <figure class="paper-figure">
+          <a href="assets/cost-gain.webp"><img src="assets/cost-gain.webp" loading="lazy" alt="Confident drift reduction and mean IoU gain across logical-call budgets on 12 LaSOT sequences"></a>
+          <figcaption><strong>Call budget and recovery gains</strong><span>Drift reduction and IoU gain at different budgets across 12 LaSOT sequences. Main Figure 6.</span></figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+  <footer class="page footer">
+    <p>Tracking clips show annotated excerpts from the <a href="https://vision.cs.stonybrook.edu/~lasot/">LaSOT benchmark</a>.</p>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+</body>
+</html>

@@ -2,7 +2,7 @@
 
 **Quality–Identity Routing for Single Object Tracking**
 
-[Installation](#installation) · [Training](#predictor-fine-tuning-and-offline-evaluation) · [Model Zoo](docs/MODEL_ZOO.md) · [Online Tracking](#track-an-image-sequence)
+[Project page](https://freeneydong.github.io/QIRTrack/) · [Installation](#installation) · [Training](#predictor-fine-tuning-and-offline-evaluation) · [Model Zoo](docs/MODEL_ZOO.md) · [Online Tracking](#track-an-image-sequence)
 
 A tracker can remain confident while persistently mislocalising its target. QIRTrack addresses this failure mode, **confident drift**, by checking localisation quality and target identity separately. It uses a multimodal large language model (MLLM) selectively and verifies proposed corrections before accepting them.
 
