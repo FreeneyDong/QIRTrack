@@ -12,10 +12,13 @@
   <header class="page nav">
     <a class="wordmark" href="#top">QIRTrack</a>
     <nav aria-label="Sections">
+      <a href="#overview">Overview</a>
       <a href="#demos">Demos</a>
       <a href="#attention">Attention</a>
       <a href="#method">Method</a>
       <a href="#results">Results</a>
+      <a href="#analysis">Analysis</a>
+      <a href="#citation">Citation</a>
       <a href="https://github.com/FreeneyDong/QIRTrack">Code</a>
     </nav>
   </header>
@@ -48,6 +51,19 @@
           <p class="clip-note">BQP triggers verification at frame 1377. Native certainty is 1 − normalised entropy.</p>
         </figcaption>
       </figure>
+    </section>
+
+    <section class="section project-overview" id="overview" aria-labelledby="overview-title">
+      <div class="overview-copy">
+        <h2 id="overview-title">Why confident drift persists</h2>
+        <p>A tracker can give a sharply peaked response to a poor box. When that box sets the next search area, a local mistake can persist across frames. In the LaSOT error-process study, at least 90% of the target was still inside the search crop at 93.92–99.61% of error onsets across the three trackers.</p>
+        <p>QIRTrack estimates how well the box fits before querying a vision–language model for identity. It can then refine the box or recover the target, test the candidate in a separate tracker run, and decide whether a verified correction should influence future frames.</p>
+        <a href="#method">See how each decision is made →</a>
+      </div>
+      <dl class="overview-stats">
+        <div><dt>Training-side event inventory</dt><dd><strong>65,124</strong><span>Confident drift events indexed across GOT-10k, LaSOT and TrackingNet training trajectories.</span></dd></div>
+        <div><dt>Successful-event recovery delay</dt><dd><strong>9 → 6 frames</strong><span>Median from native event onset on LaSOT with ARTrackV2-B256.</span></dd></div>
+      </dl>
     </section>
 
     <section class="section attention-section" id="attention" aria-labelledby="attention-title">
@@ -135,17 +151,28 @@
       <dl class="steps">
         <div>
           <dt>Estimate localisation quality</dt>
-          <dd>BQP uses visual features, causal trajectories and box geometry to estimate quality and schedule verification.</dd>
+          <dd>The bounding-box quality predictor (BQP) combines features from inside and around the box with past observations and geometry. Its IoU estimate can trigger verification.</dd>
         </div>
         <div>
           <dt>Route the intervention</dt>
-          <dd>QIC uses quality and identity jointly to select retention, boundary refinement or recovery.</dd>
+          <dd>The quadrant-based intervention controller (QIC) keeps box quality and queried identity separate and uses their combination to select a response.</dd>
         </div>
         <div>
           <dt>Protect future tracking</dt>
-          <dd>Independent tracker trials test corrections. Verified references support later identity checks.</dd>
+          <dd>Independent tracker trials test corrections before output acceptance. A separate guard controls box writeback, and the protected identity codebook (PIC) supplies trusted references for later queries.</dd>
         </div>
       </dl>
+      <div class="routing-guide" aria-labelledby="routing-title">
+        <h3 id="routing-title">What each evidence combination changes</h3>
+        <p class="section-note">Low estimated quality triggers a query. Periodic checks against the first-frame reference can also reveal identity disagreements in high-quality boxes.</p>
+        <div class="quadrants">
+          <article class="quadrant retain"><h4>High quality · Identity confirmed</h4><p><strong>Keep the box.</strong> In the LaSOT query audit, 96.98% of boxes in this group had IoU ≥ 0.5.</p></article>
+          <article class="quadrant verify"><h4>High quality · Identity rejected</h4><p><strong>Verify and search.</strong> An apparently good box may mark a distractor, or one signal may be wrong. The audit found IoU &lt; 0.5 in 25.16% of this group.</p></article>
+          <article class="quadrant verify"><h4>Low quality · Identity confirmed</h4><p><strong>Try local boundary refinement.</strong> The box may contain the right target but fit it poorly. In the audit, 39.12% overlapped the target with IoU below 0.5.</p></article>
+          <article class="quadrant recover"><h4>Low quality · Identity rejected</h4><p><strong>Search for the target.</strong> Start with local candidates and broaden the search if needed. In the audit, 68.02% of these boxes had zero overlap.</p></article>
+        </div>
+        <p class="clip-note">Audit percentages refer to queried LaSOT boxes with decisive replies. With uncertain identity, a low-quality box prompts a temporal recheck and can lead to global search. A high-quality box is retained. Proposed replacements require a tracker trial and postcheck.</p>
+      </div>
     </section>
 
     <section class="section" id="results" aria-labelledby="results-title">
@@ -200,8 +227,34 @@
     </section>
 
     <section class="section" id="analysis" aria-labelledby="analysis-title">
-      <h2 id="analysis-title">Inside confident drift</h2>
-      <p class="section-note">The figures connect intervention decisions with error onset, recovery and inference cost. Select any figure to enlarge it.</p>
+      <h2 id="analysis-title">What the controls reveal</h2>
+      <div class="analysis-panels">
+        <figure class="data-panel">
+          <h3>How soon does verification begin?</h3>
+          <ul class="delay-bars" aria-label="Median first verification delay in frames">
+            <li class="primary"><span>QIRTrack</span><i style="--frames: 2" aria-hidden="true"></i><strong>2</strong></li>
+            <li><span>Native entropy</span><i style="--frames: 4.5" aria-hidden="true"></i><strong>4.5</strong></li>
+            <li><span>Periodic</span><i style="--frames: 48" aria-hidden="true"></i><strong>48</strong></li>
+            <li><span>Random</span><i style="--frames: 29" aria-hidden="true"></i><strong>29</strong></li>
+          </ul>
+          <figcaption>Median frames from onset among queried events, on 32 LaSOT sequences at a shared initial-query budget. QIRTrack also reaches 15.03 percentage points more events than native entropy.</figcaption>
+        </figure>
+        <figure class="data-panel">
+          <h3>Do better references help after recovery?</h3>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Post-recovery recurrence comparison">
+            <table>
+              <thead><tr><th scope="col">References</th><th scope="col">New errors ↓</th><th scope="col">Recurrence by 30 frames ↓</th><th scope="col">Median delay ↑</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Most recent</th><td>5.499</td><td>43.06%</td><td>41 frames</td></tr>
+                <tr class="featured-row"><th scope="row">PIC</th><td>3.278</td><td>36.35%</td><td>49 frames</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption>New errors are counted per 1,000 correct at-risk frames. Both policies use the same admission criteria and reference count. Recurrence is measured after each policy’s own recoveries.</figcaption>
+        </figure>
+      </div>
+      <h3 class="gallery-title">Read the evidence frame by frame</h3>
+      <p class="section-note">Select any figure to see the full-resolution timelines and readouts.</p>
       <div class="figure-grid">
         <figure class="paper-figure">
           <a href="assets/intervention-comparison.webp"><img src="assets/intervention-comparison.webp" loading="lazy" alt="Comparison of intervention scheduling in ReasoningTrack, VPTracker, DUTrack and QIRTrack"></a>
@@ -219,10 +272,49 @@
           <a href="assets/feedback-repair.webp"><img src="assets/feedback-repair.webp" loading="lazy" alt="Matched umbrella-19 branches comparing output-only corrections with tracker state feedback"></a>
           <figcaption><strong>What verified feedback changes</strong><span>Matched continuations compare output-only correction and box writeback. Main Figure 5.</span></figcaption>
         </figure>
-        <figure class="paper-figure">
-          <a href="assets/cost-gain.webp"><img src="assets/cost-gain.webp" loading="lazy" alt="Confident drift reduction and mean IoU gain across logical-call budgets on 12 LaSOT sequences"></a>
-          <figcaption><strong>Call budget and recovery gains</strong><span>Drift reduction and IoU gain at different budgets across 12 LaSOT sequences. Main Figure 6.</span></figcaption>
-        </figure>
+        <figure class="paper-figure"><a href="assets/flag-2-timeline.webp"><img src="assets/flag-2-timeline.webp" loading="lazy" alt="Tracking frames and verification timeline for LaSOT flag-2"></a><figcaption><strong>Early verification on flag-2</strong><span>The frame-level timeline separates the first query from successful recovery.</span></figcaption></figure>
+        <figure class="paper-figure"><a href="assets/person-7-timeline.webp"><img src="assets/person-7-timeline.webp" loading="lazy" alt="Tracking frames and global recovery timeline for LaSOT person-7"></a><figcaption><strong>Finding a target beyond the search crop</strong><span>The person-7 timeline traces recovery after occlusion and the following frames.</span></figcaption></figure>
+      </div>
+    </section>
+
+    <section class="section budget-section" id="efficiency" aria-labelledby="cost-title">
+      <div class="budget-copy">
+        <h2 id="cost-title">What additional queries buy</h2>
+        <p>On the 12 sequences used for the budget study, most of the benefit beyond half budget appears in later tracking. The figure separates immediate box corrections from the effects carried forward by tracker state and reference history.</p>
+        <dl class="budget-stats">
+          <div><dt>Actual model requests</dt><dd>132,813</dd></div>
+          <div><dt>Cached replies</dt><dd>50,871</dd></div>
+        </dl>
+        <p class="clip-note">These counts come from the separate uncapped ARTrackV2-B256 run across all 280 LaSOT test sequences.</p>
+        <p class="latency-note">Request waiting accounted for 64% of online time in the ARTrackV2-B256 run. Selective verification helps manage this cost, and a confident error can still pass when both signals fail together.</p>
+      </div>
+      <figure class="paper-figure budget-figure">
+        <a href="assets/cost-gain.webp"><img src="assets/cost-gain.webp" loading="lazy" alt="Confident drift reduction and mean IoU gain across logical-call budgets on 12 LaSOT sequences"></a>
+        <figcaption><strong>Call budget and recovery gains</strong><span>Tracking continues after the intervention budget runs out. Main Figure 6.</span></figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="citation" aria-labelledby="citation-title">
+      <div class="resources-grid">
+        <div>
+          <h2 id="citation-title">Code and citation</h2>
+          <p class="section-note">The repository includes tracker adapters, training code and instructions for running the framework on an image sequence.</p>
+          <ul class="resource-links">
+            <li><a href="https://github.com/FreeneyDong/QIRTrack/blob/main/docs/INSTALL.md">Installation</a></li>
+            <li><a href="https://github.com/FreeneyDong/QIRTrack/blob/main/docs/ONLINE_TRACKING.md">Run on an image sequence</a></li>
+            <li><a href="https://github.com/FreeneyDong/QIRTrack/blob/main/docs/MODEL_ZOO.md">Model availability</a></li>
+          </ul>
+        </div>
+        <div class="citation-panel" aria-label="Project page BibTeX citation">
+          <div class="citation-bar"><strong>BibTeX</strong><button class="button" id="copy-citation" type="button" hidden>Copy BibTeX</button></div>
+          <pre><code id="project-bibtex">@misc{dong2026qirtrack,
+  title  = {{QIRTrack}: Quality--Identity Routing for Single Object Tracking},
+  author = {Dong, Yuanxi and Wang, Chujie and Fan, Shenghua and Chen, Xi and He, Chu},
+  year   = {2026},
+  url    = {https://freeneydong.github.io/QIRTrack/}
+}</code></pre>
+          <p class="clip-note" id="copy-status" role="status"></p>
+        </div>
       </div>
     </section>
   </main>

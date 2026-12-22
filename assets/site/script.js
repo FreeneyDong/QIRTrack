@@ -53,3 +53,21 @@ for (const select of document.querySelectorAll('[data-video-rate]')) {
     video.playbackRate = rate;
   });
 }
+
+const copyCitation = document.querySelector('#copy-citation');
+const citationText = document.querySelector('#project-bibtex');
+const copyStatus = document.querySelector('#copy-status');
+copyCitation.hidden = false;
+copyCitation.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(citationText.textContent.trim());
+    copyStatus.textContent = 'BibTeX copied.';
+  } catch {
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(citationText);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    copyStatus.textContent = 'BibTeX selected for copying.';
+  }
+});
