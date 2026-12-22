@@ -40,9 +40,7 @@ recoveryVideo.addEventListener('play', () => {
 playRecovery.addEventListener('click', () => {
   pendingChapter = null;
   recoveryVideo.currentTime = 0;
-  recoveryVideo.play().catch(() => {
-    // The native controls remain available if a browser blocks the play request.
-  });
+  recoveryVideo.play().catch(() => {});
 });
 
 for (const select of document.querySelectorAll('[data-video-rate]')) {
