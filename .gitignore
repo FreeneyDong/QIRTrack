@@ -13,7 +13,6 @@ __pycache__/
 !*.example
 /results/
 /data/*
-!/data/README.md
 build/
 dist/
 *.egg-info/

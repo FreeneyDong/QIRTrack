@@ -19,7 +19,7 @@ class ReleaseContractTests(unittest.TestCase):
             prompts.prompt_text('../not-a-prompt')
 
     def test_tracker_sources_separate(self):
-        root = Path(__file__).resolve().parents[1]
+        root = Path(__file__).resolve().parents[2]
         for name in ['artrackv2', 'ostrack', 'sutrack']:
             self.assertTrue((root/'lib/trackers'/name/'controller.py').is_file())
             self.assertTrue((root/'lib/trackers'/name/'native').is_dir())

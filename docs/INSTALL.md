@@ -4,7 +4,7 @@ Run commands from the repository root. Install a PyTorch/torchvision build compa
 
 The required OpenAI CLIP implementation/tokenizer is included under `external/CLIP` with its upstream licence; the requirements file installs it locally. CLIP model weights are not included. PreciseRoIPooling requires a CUDA toolkit and compatible compiler for real GPU execution.
 
-Run `python tracking/preflight.py --offline`, `python -m unittest discover -s tests -v`, and, when the legacy checkpoint is present, `python tracking/check_checkpoint.py`. The online preflight intentionally fails until every withheld prompt is supplied. Supplying a prompt directory with no files is not sufficient.
+Run `python tracking/preflight.py --offline`, `python -m unittest discover -s scripts/tests -v`, and, when the legacy checkpoint is present, `python tracking/check_checkpoint.py`. The online preflight intentionally fails until every withheld prompt is supplied. Supplying a prompt directory with no files is not sufficient.
 
 These checks do not constitute GPU end-to-end benchmark reproduction. See
 [Reproducibility](REPRODUCIBILITY.md) for the completed short integration checks.

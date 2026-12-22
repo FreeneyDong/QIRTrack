@@ -5,7 +5,7 @@ ap=argparse.ArgumentParser();ap.add_argument('--offline',action='store_true');a=
 files=list((ROOT/'lib').rglob('*.py'))
 for p in files:ast.parse(p.read_text())
 verified=[];missing=[]
-for row in json.loads((ROOT/'checkpoints/manifest.json').read_text())['models']:
+for row in json.loads((ROOT/'docs/checkpoint-manifest.json').read_text())['models']:
  p=ROOT/'checkpoints'/row['file']
  if not p.is_file():missing.append(row['file']);continue
  if hashlib.sha256(p.read_bytes()).hexdigest()!=row['sha256']:raise RuntimeError('Checkpoint SHA256 mismatch: '+row['file'])
